@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PV-Dashboard · Sebastian Kunze · Auetal</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,800;0,900;1,400;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #faf8f3; --ink: #1a1a1a; --paper: #fff;
+    --accent: #d97706; --accent2: #0f766e;
+    --red: #b91c1c; --green: #15803d; --blue: #1e40af;
+    --muted: #737373; --line: #e7e5e0; --purple: #7c3aed;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); }
+  button, select { font-family: inherit; cursor: pointer; }
+
+  /* HEADER */
+  .header { background: var(--ink); color: #fff; padding: 32px 24px 28px; border-bottom: 4px solid var(--accent); }
+  .header-inner { max-width: 1280px; margin: 0 auto; }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; }
+  .eyebrow { font-size: 10px; letter-spacing: 4px; color: var(--accent); font-weight: 700; text-transform: uppercase; border-bottom: 1px solid var(--accent); padding-bottom: 4px; display: inline-block; margin-bottom: 8px; }
+  h1.title { font-family: 'Playfair Display', serif; font-size: 40px; font-weight: 800; letter-spacing: -1px; line-height: 1.05; }
+  h1.title em { color: var(--accent); font-style: italic; font-weight: 400; }
+  .subtitle { font-size: 12px; color: #a8a29e; margin-top: 6px; }
+  .hstats { display: flex; gap: 20px; }
+  .hstat-v { font-size: 26px; font-weight: 800; font-family: 'Playfair Display', serif; line-height: 1; }
+  .hstat-l { font-size: 9px; color: #a8a29e; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 3px; }
+  .prio { margin-top: 18px; padding: 10px 14px; background: rgba(217,119,6,0.12); border-left: 3px solid var(--accent); font-size: 11px; color: #fde68a; }
+  .prio strong { color: var(--accent); letter-spacing: 1px; }
+
+  /* TABS */
+  .tabs { background: var(--paper); border-bottom: 2px solid var(--line); padding: 0 24px; position: sticky; top: 0; z-index: 20; }
+  .tabs-inner { max-width: 1280px; margin: 0 auto; display: flex; gap: 0; overflow-x: auto; }
+  .tab { padding: 14px 20px; font-size: 12px; font-weight: 700; background: none; border: none; border-bottom: 3px solid transparent; color: var(--muted); white-space: nowrap; margin-bottom: -2px; transition: all .15s; }
+  .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+
+  /* FILTER */
+  .filterbar { background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 24px; }
+  .filterbar-inner { max-width: 1280px; margin: 0 auto; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .fgroup { display: flex; gap: 2px; background: var(--paper); border: 1px solid var(--line); padding: 2px; }
+  .fbtn { padding: 5px 12px; font-size: 11px; font-weight: 700; background: transparent; color: var(--muted); border: none; text-transform: uppercase; letter-spacing: 0.3px; }
+  .fbtn.active { background: var(--ink); color: #fff; }
+  .flabel { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+  .flabel select { padding: 4px 8px; border: 1px solid var(--line); font-size: 11px; background: var(--paper); }
+  .reqbtn { padding: 4px 10px; font-size: 11px; font-weight: 600; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 2px; }
+  .reqbtn.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+  .div { width: 1px; height: 22px; background: var(--line); }
+
+  /* MAIN */
+  main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+
+  /* VIEW PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* CARDS */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .card { background: var(--paper); border: 1px solid var(--line); padding: 18px; cursor: pointer; position: relative; transition: transform .18s, box-shadow .18s; }
+  .card.top { border-top: 4px solid var(--accent); box-shadow: 0 6px 24px -6px rgba(217,119,6,.22); }
+  .card.sigenergy-anfrage { border-left: 3px solid var(--purple); opacity: .88; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -8px rgba(0,0,0,.13); }
+  .top-badge { position: absolute; top: -1px; right: 14px; background: var(--accent); color: #fff; padding: 2px 10px; font-size: 8px; font-weight: 800; letter-spacing: 2px; }
+  .sig-badge { position: absolute; top: 8px; right: 12px; background: var(--purple); color: #fff; padding: 2px 8px; font-size: 8px; font-weight: 700; letter-spacing: 1px; border-radius: 2px; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; gap: 10px; }
+  .card-head h3 { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; line-height: 1.2; margin-top: 5px; }
+  .card-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .pill { display: inline-flex; align-items: center; padding: 2px 7px; font-size: 9px; font-weight: 700; letter-spacing: .3px; border-radius: 3px; text-transform: uppercase; }
+  .pill.amber { background: #fef3c7; color: #a16207; border: 1px solid #fde68a; }
+  .pill.blue { background: #dbeafe; color: var(--blue); border: 1px solid #bfdbfe; }
+  .pill.red { background: #fee2e2; color: var(--red); border: 1px solid #fecaca; }
+  .pill.purple { background: #ede9fe; color: var(--purple); border: 1px solid #ddd6fe; }
+
+  /* RING */
+  .ring { position: relative; flex-shrink: 0; }
+  .ring svg { transform: rotate(-90deg); display: block; }
+  .ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring-val { font-size: 14px; font-weight: 800; font-family: 'Playfair Display', serif; line-height: 1; }
+  .ring-lbl { font-size: 6px; color: var(--muted); letter-spacing: .8px; margin-top: 1px; }
+
+  /* PRICE BLOCK */
+  .price-block { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  .pl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+  .pv { font-size: 22px; font-weight: 800; font-family: 'Playfair Display', serif; line-height: 1.1; margin-top: 1px; }
+  .pv.teal { color: var(--accent2); }
+  .pn { font-size: 9px; color: var(--muted); margin-top: 1px; }
+  .pending { padding: 14px 0; text-align: center; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+
+  .mini-specs { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-bottom: 10px; }
+  .ms { text-align: center; padding: 5px 2px; background: var(--bg); }
+  .ms-v { font-size: 13px; font-weight: 700; }
+  .ms-l { font-size: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 1px; }
+
+  .feats { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+  .feat { font-size: 9px; padding: 2px 7px; font-weight: 700; letter-spacing: .2px; }
+  .feat.yes { background: #dcfce7; color: var(--green); }
+  .feat.no { background: #fee2e2; color: var(--red); }
+  .feat.unk { background: #f3f1ec; color: var(--muted); }
+
+  .card-rec { font-size: 11px; line-height: 1.5; font-style: italic; padding-top: 10px; border-top: 1px solid var(--line); color: #444; }
+  .card-cta { margin-top: 10px; font-size: 9px; color: var(--accent); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* SIGENERGY ANFRAGE CARD */
+  .sig-card { background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--purple); padding: 16px 18px; }
+  .sig-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .sig-name { font-weight: 700; font-size: 15px; font-family: 'Playfair Display', serif; margin-bottom: 3px; }
+  .sig-info { font-size: 11px; color: var(--muted); }
+  .sig-tag { display: inline-block; margin-top: 6px; font-size: 9px; background: #ede9fe; color: var(--purple); padding: 2px 7px; font-weight: 700; border-radius: 2px; letter-spacing: 1px; }
+
+  /* TABLE */
+  .table-wrap { overflow: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  thead tr { background: var(--ink); color: #fff; }
+  th { padding: 9px 10px; text-align: left; font-size: 8px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  tbody tr { cursor: pointer; }
+  tbody tr.top-row { background: #fef9ec; }
+  tbody tr:nth-child(even):not(.top-row) { background: var(--bg); }
+  .sp { display: inline-block; padding: 2px 8px; font-weight: 800; color: #fff; font-size: 10px; }
+  .bool-y { color: var(--green); font-weight: 700; font-size: 11px; }
+  .bool-n { color: var(--red); font-weight: 700; font-size: 11px; }
+  .bool-u { color: var(--muted); }
+
+  /* RANKING */
+  .rank-item { display: grid; grid-template-columns: 56px 1fr auto; gap: 18px; align-items: center; padding: 18px 22px; background: var(--paper); cursor: pointer; margin-bottom: 10px; transition: transform .15s; }
+  .rank-item:hover { transform: translateX(4px); }
+  .rank-num { font-size: 44px; font-family: 'Playfair Display', serif; font-weight: 800; line-height: 1; font-style: italic; }
+  .rank-title { font-size: 17px; font-weight: 700; font-family: 'Playfair Display', serif; margin-bottom: 3px; }
+  .rank-meta { font-size: 10px; color: var(--muted); }
+  .rank-text { font-size: 12px; line-height: 1.5; margin-top: 4px; }
+
+  /* MODAL */
+  .overlay { position: fixed; inset: 0; background: rgba(26,26,26,.66); z-index: 100; display: none; align-items: center; justify-content: center; padding: 12px; }
+  .overlay.open { display: flex; animation: fi .18s; }
+  @keyframes fi { from { opacity: 0 } to { opacity: 1 } }
+  .modal { background: var(--paper); width: 100%; max-width: 700px; max-height: 92vh; overflow-y: auto; border-top: 4px solid var(--ink); }
+  .modal.top { border-top-color: var(--accent); }
+  .mhead { padding: 18px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: flex-start; position: sticky; top: 0; background: var(--paper); z-index: 2; }
+  .mhead h2 { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; letter-spacing: -.5px; margin-top: 5px; }
+  .mclose { border: 1px solid var(--line); background: var(--paper); width: 30px; height: 30px; font-size: 17px; color: var(--muted); }
+  .mbody { padding: 22px; }
+
+  .hero-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 24px; padding: 18px 14px; background: var(--bg); }
+  .hs-v { font-size: 20px; font-weight: 800; font-family: 'Playfair Display', serif; }
+  .hs-v.acc { color: var(--accent); }
+  .hs-l { font-size: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 3px; }
+
+  .sec-title { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 12px; font-weight: 700; }
+  .web-card { padding: 12px 14px; background: var(--bg); border-left: 3px solid var(--accent); margin-bottom: 10px; }
+  .wh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .wl { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .ws { font-size: 13px; font-weight: 800; color: var(--accent); font-family: 'Playfair Display', serif; }
+  .wt { font-size: 11px; line-height: 1.55; }
+
+  .sbars { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; margin-bottom: 20px; }
+  .sbar { margin-bottom: 5px; }
+  .sh { display: flex; justify-content: space-between; font-size: 9px; margin-bottom: 2px; }
+  .sl { color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .sv { font-weight: 700; }
+  .st { height: 3px; background: var(--line); overflow: hidden; }
+  .sf { height: 100%; }
+
+  .kv { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed var(--line); gap: 10px; }
+  .kk { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; flex-shrink: 0; }
+  .kv-v { font-size: 12px; font-weight: 500; text-align: right; }
+  .kv-v.h { color: var(--accent); font-weight: 700; }
+
+  .procon { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+  .procon h4 { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 8px; }
+  .procon ul { padding-left: 14px; font-size: 11px; line-height: 1.6; }
+  .procon li { margin-bottom: 3px; }
+  .pt { color: var(--green); }
+  .ct { color: var(--red); }
+  .rec-block { padding: 14px 18px; background: var(--bg); border-left: 4px solid var(--muted); }
+  .rec-block.top { background: #fef9ec; border-left-color: var(--accent); }
+  .rec-lbl { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 5px; }
+  .rec-t { font-size: 12px; line-height: 1.6; }
+
+  /* METHOD */
+  .method { margin-top: 40px; padding: 22px; background: var(--paper); border: 1px solid var(--line); }
+  .mgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 16px; font-size: 11px; line-height: 1.6; }
+  .mgrid strong { color: var(--accent); display: block; margin-bottom: 3px; }
+  .mgrid span { color: var(--muted); }
+
+  footer { margin-top: 28px; padding: 18px 0; text-align: center; font-size: 10px; color: var(--muted); border-top: 1px solid var(--line); }
+
+  @media(max-width:640px) {
+    h1.title { font-size: 30px; }
+    .grid { grid-template-columns: 1fr; }
+    .procon { grid-template-columns: 1fr; }
+    .sbars { grid-template-columns: 1fr; }
+    .hero-stats { grid-template-columns: 1fr; }
+    .rank-item { grid-template-columns: 1fr; gap: 8px; }
+    .tabs-inner { gap: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="header-top">
+      <div>
+        <div class="eyebrow">Solaranlagen-Vergleich · 05/2026</div>
+        <h1 class="title">Photovoltaik <em>Dashboard</em></h1>
+        <div class="subtitle">Försterweg 3, 31749 Auetal · 9.500 kWh/Jahr (4.000 Haushalt + 3.500 Wärmepumpe + 2.000 E-Auto ab 2027)</div>
+      </div>
+      <div class="hstats" id="hstats"></div>
+    </div>
+    <div class="prio"><strong>PRIORITÄTEN:</strong> Sigenergy-Anlage · KI-Energiemanagement · Dynamische Stromtarife · Speicher ≥ 15 kWh · Gute Garantien</div>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tabs-inner">
+    <button class="tab active" data-tab="karten">⊞ Karten</button>
+    <button class="tab" data-tab="tabelle">≡ Vergleichstabelle</button>
+    <button class="tab" data-tab="sigenergy">☆ Sigenergy-Anfragen</button>
+    <button class="tab" data-tab="ranking">★ Ranking</button>
+  </div>
+</div>
+
+<!-- FILTER -->
+<div class="filterbar">
+  <div class="filterbar-inner">
+    <div class="fgroup" id="status-filter">
+      <button class="fbtn active" data-f="alle">Alle</button>
+      <button class="fbtn" data-f="favorit">★ Favoriten</button>
+      <button class="fbtn" data-f="offen">○ Offen</button>
+      <button class="fbtn" data-f="sigenergy">☆ Sigenergy</button>
+      <button class="fbtn" data-f="absagen">✗ Absagen</button>
+    </div>
+    <div class="div"></div>
+    <label class="flabel">Sortieren
+      <select id="sort">
+        <option value="score">Score</option>
+        <option value="preis">Preis ↑</option>
+        <option value="kwp">kWp ↓</option>
+        <option value="speicher">Speicher ↓</option>
+        <option value="autarkie">Autarkie ↓</option>
+      </select>
+    </label>
+    <div class="div"></div>
+    <div style="display:flex;gap:5px;align-items:center;">
+      <span class="flabel" style="margin-right:3px;">Muss:</span>
+      <button class="reqbtn" data-r="ki">+ KI-EMS</button>
+      <button class="reqbtn" data-r="v2x">+ V2X</button>
+      <button class="reqbtn" data-r="dyn">+ Dyn.Tarif</button>
+    </div>
+    <div class="div"></div>
+    <label class="flabel">Min. Speicher
+      <select id="minspeicher">
+        <option value="0">egal</option>
+        <option value="10">≥ 10 kWh</option>
+        <option value="13">≥ 13 kWh</option>
+        <option value="15">≥ 15 kWh</option>
+      </select>
+    </label>
+  </div>
+</div>
+
+<main>
+  <!-- KARTEN -->
+  <div class="panel active" id="panel-karten">
+    <div class="grid" id="cards"></div>
+  </div>
+
+  <!-- TABELLE -->
+  <div class="panel" id="panel-tabelle">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Anbieter</th><th>Status</th><th>Preis €</th><th>kWp</th>
+          <th>Speicher kWh</th><th>WR-Garantie</th><th>Sp.-Garantie</th>
+          <th>Zyklen</th><th>KI</th><th>V2X</th><th>Break-Even</th><th>Score</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SIGENERGY ANFRAGEN -->
+  <div class="panel" id="panel-sigenergy">
+    <div style="margin-bottom:20px;">
+      <h2 style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:6px;">Sigenergy-Anfragen</h2>
+      <p style="font-size:12px;color:var(--muted);">Diese Anbieter wurden gezielt nach einer Sigenergy-Anlage angefragt. Angebote ausstehend.</p>
+    </div>
+    <div class="sig-grid" id="sig-grid"></div>
+  </div>
+
+  <!-- RANKING -->
+  <div class="panel" id="panel-ranking">
+    <h2 style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:18px;">Top-Empfehlungen</h2>
+    <div id="ranking"></div>
+  </div>
+
+  <!-- METHOD (immer sichtbar) -->
+  <div class="method">
+    <h3 class="sec-title">↟ Methodik & Quellen</h3>
+    <div class="mgrid">
+      <div><strong>Score-Gewichtung</strong><span>Preis-Leistung 25% · Technik 20% · KI/Smart 20% · Speicher 15% · Zukunft 10% · Support 10%</span></div>
+      <div><strong>Web-Recherche</strong><span>pv-magazine.de · homeandsmart.de · aceflex.de · photovoltaikforum.com · 42watt.de · gruenes.haus · solarhandel24.de · photovoltaik4all.de</span></div>
+      <div><strong>Verbrauchs-Modell</strong><span>4.000 Haushalt + 3.500 WP + 2.000 E-Auto = 9.500 kWh/a. Empfohlen: ≥ 15 kWh Speicher, ≥ 17 kWp.</span></div>
+      <div><strong>Sigenergy-Fokus</strong><span>10 neue Anfragen speziell für Sigenergy Energy Controller + SigenStor versendet. Angebote werden ergänzt sobald sie eintreffen.</span></div>
+    </div>
+  </div>
+  <footer>PV-Dashboard · Sebastian Kunze · Auetal · Stand 05/2026 · v2.0</footer>
+</main>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal-inner"></div>
+</div>
+
+<script>
+// ===================================================
+// DATEN
+// ===================================================
+const OFFERS = [
+  {
+    id:1, anbieter:"Bär Solar", status:"favorit", ort:"Hannover (Sehnde)",
+    email:"info@baersolar.de", bewertungen:"41 × 5,0★",
+    angebotsNr:"AN-035886", datum:"18.05.2026",
+    gesamtpreis:23442, preisOhneWB:22052,
+    kWp:18.24, module:"AIKO Neostar 3S+ A480-MCE54Db (480W)",
+    modulWirkungsgrad:24.5, modulTech:"N-Typ ABC, bifazial, Glas-Glas, Fullblack",
+    modulGarantie:30, tempKoeff:-0.26,
+    wr:"Sigenergy Energy Controller 17 kW", wrKW:17, wrEff:98.3, wrGarantie:10,
+    wrFeatures:"All-in-One Tower, KI-EMS, IP66, V2X-ready",
+    speicher:"Sigenergy SigenStor 15,1 kWh", speicherKwh:15.1,
+    speicherTech:"LiFePO4", speicherGarantie:10, speicherZyklen:6000,
+    speicherMass:"767×540×260 mm", speicherExt:"5–48 kWh modular",
+    wallbox:"OHME Home Pro 11 kW", wallboxKW:11,
+    notstrom:true, ki:true, v2x:true, dyn:true,
+    app:"Sigenergy App + KI-EMS", montage:"K2 Alu-Edelstahl",
+    jahresertrag:16400, autarkie:75, breakeven:8,
+    zahlung:"0% Vorkasse · 55% nach DC · 45% nach Fertigstellung",
+    webTest:{
+      module:{score:95,text:"AIKO Neostar 3S+ – Wirkungsgrad bis 24,8%, branchenführend Temp.koeff. -0,26%/°C, 30 J. Leistungsgarantie (Memodo, 42watt.de)"},
+      wr:{score:91,text:"Sigenergy All-in-One 5-in-1 – KI-EMS senkt Strombezug um 22% (UK-Test, pv-magazine.de), 6.000 Zyklen, Standby-Kritik ~120W"},
+      speicher:{score:89,text:"SigenStor LFP – modular 5-48 kWh, integrierter DC-Charger nachrüstbar, TÜV Süd zertifiziert (evergreen-energiesysteme.de)"}
+    },
+    aiScore:92, aiD:{pl:95,tech:93,ki:95,sp:90,zk:95,su:85},
+    pro:["Bestes Preis/kWp (1.194 €)","Echtes KI-EMS integriert","V2X nachrüstbar (DC-Modul)","All-in-One Tower – platzsparend","0% Vorkasse"],
+    contra:["Keine Wirtschaftlichkeits-Simulation","Nur 41 Bewertungen","WR-Garantie 10 J.","Standby ~120W bekannt"],
+    empfehlung:"TOP-Favorit · Modernste Sigenergy-Technik zum besten Preis. Vor Auftrag: Wirtschaftlichkeitsrechnung anfordern."
+  },
+  {
+    id:2, anbieter:"Elephant Solar (V2)", status:"favorit", ort:"Burgdorf",
+    email:"info@elephantsolar.de", bewertungen:"217 × 5,0★",
+    angebotsNr:"ES-16133", datum:"20.05.2026",
+    gesamtpreis:24941, preisOhneWB:23676,
+    kWp:19.0, module:"AIKO Neostar 3S+ A475-MCE54DB (475W)",
+    modulWirkungsgrad:23.9, modulTech:"N-Typ ABC, Glas-Glas",
+    modulGarantie:30, tempKoeff:-0.26,
+    wr:"EcoFlow PowerOcean Plus Hybrid 15 kW", wrKW:15, wrEff:97.0, wrGarantie:15,
+    wrFeatures:"SG-Ready, Notstrom <20ms, IP65, 800V-Architektur",
+    speicher:"EcoFlow OCEAN 2 LFP 15,06 kWh", speicherKwh:15.06,
+    speicherTech:"LiFePO4 800V", speicherGarantie:15, speicherZyklen:10000,
+    speicherMass:"680×1406×183 mm", speicherExt:"bis 45 kWh",
+    wallbox:"EcoFlow PowerPulse 2 · 11 kW + Lapp 7m", wallboxKW:11,
+    notstrom:true, ki:true, v2x:true, dyn:true,
+    app:"EcoFlow App + OASIS KI-EMS", montage:"Alu/Edelstahl Schrägdach",
+    jahresertrag:14652, autarkie:73, breakeven:8, rendite:10.85, eins20:40102,
+    zahlung:"50% nach DC · 40% nach AC · 10% bei Betrieb",
+    webTest:{
+      module:{score:95,text:"AIKO Neostar 3S+ – identisch Bär Solar, Top-Wirkungsgrad, 30 J. Leistungsgarantie auf 88,85%"},
+      wr:{score:90,text:"EcoFlow PowerOcean Plus – home&smart 'voll überzeugt', 800V-Architektur, <20ms Notstrom, bis 60 kWh skalierbar"},
+      speicher:{score:94,text:"EcoFlow OCEAN 2 – 15 J. Garantie + 10.000 Zyklen (vs. 6.000 Marktstandard!), IP66, aktiver Brandschutz 170°C (homeandsmart.de, ce-markt.de)"}
+    },
+    aiScore:89, aiD:{pl:82,tech:90,ki:88,sp:96,zk:92,su:92},
+    pro:["Beste WR-Garantie (15 Jahre)","10.000 Speicher-Zyklen (Marktbestwert)","Skalierbar bis 60 kWh","217 × 5,0★ – etabliertester Anbieter","Lastumschalter 63A inkl."],
+    contra:["Teuerstes Favoriten-Angebot","Speicher 1.406mm hoch","12 Wochen Lieferzeit","WR-Effizienz 97% (vs. 98,3% Sigenergy)"],
+    empfehlung:"TOP-Alternative · Beste Garantien am Markt. Wenn Langzeit-Absicherung > Preis, klare Wahl."
+  },
+  {
+    id:3, anbieter:"Stuckmann Solar", status:"offen", ort:"Bad Salzuflen",
+    email:"info@stuckmannsolar.de", bewertungen:"97 × 5,0★",
+    angebotsNr:"4483-05-26", datum:"22.05.2026",
+    gesamtpreis:22850, preisOhneWB:21600,
+    kWp:15.98, module:"AIKO Neostar 2P+ A-MAH54Dw (470W)",
+    modulWirkungsgrad:23.6, modulTech:"N-Typ ABC, bifazial Glas-Glas",
+    modulGarantie:30, tempKoeff:-0.26,
+    wr:"Huawei SUN2000 MAP0 12KTL", wrKW:12, wrEff:98.6, wrGarantie:10,
+    wrFeatures:"Hybrid, IP66, Lichtbogenerkennung, Notstrom 20ms",
+    speicher:"Huawei LUNA2000 14 kWh", speicherKwh:13.8,
+    speicherTech:"LiFePO4", speicherGarantie:15, speicherZyklen:6000,
+    speicherMass:"modular", speicherExt:"5–21 kWh",
+    wallbox:"Huawei FusionCharger AC 22 kW", wallboxKW:22,
+    notstrom:true, ki:true, v2x:false, dyn:true,
+    app:"FusionSolar + Huawei EMMA A02", montage:"Wagner Solar dachparallel",
+    jahresertrag:13600, autarkie:72, breakeven:8,
+    zahlung:"100% nach 7 Tagen störungsfreiem Betrieb",
+    webTest:{
+      module:{score:92,text:"AIKO Neostar 2P+ – Vorgänger-Generation, gleicher Temp.koeff. -0,26%/°C, 30 J. Garantie"},
+      wr:{score:92,text:"Huawei SUN2000 – 98,6% Wirkungsgrad (Top!), Lichtbogenerkennung, intuitive FusionSolar-App, Garantie-Verlängerung bis 20 J. (gruenes.haus)"},
+      speicher:{score:86,text:"Huawei LUNA2000 S1 – EMMA mit echter KI, SG-Ready für WP-Steuerung, Module+ Optimierer. Hinweis: ältere S0-Version hatte Standby-Probleme (akkudoktor.net)"}
+    },
+    aiScore:84, aiD:{pl:90,tech:90,ki:82,sp:84,zk:75,su:85},
+    pro:["Günstigster Preis (22.850 €)","Huawei EMMA KI + SG-Ready (WP-Steuerung!)","Höchster WR-Wirkungsgrad (98,6%)","15 J. Speicher-Garantie","Bezahlung erst nach 7 Tagen – bester Schutz","Vor-Ort-Besichtigung bereits erfolgt"],
+    contra:["Kleinste Anlage (15,98 kWp) – knapp für 9.500 kWh/a","Kein V2X","Speicher 13,8 kWh nutzbar","Keine Wirtschaftlichkeits-Simulation"],
+    empfehlung:"Starker Underdog · Günstigster Preis + echte KI. Anlage auf ≥ 19 kWp erweitern lassen!"
+  },
+  {
+    id:4, anbieter:"RA Solartechnik (Sungrow)", status:"absagen", ort:"Seelze",
+    email:"info@ra-solartechnik.de", bewertungen:"57 × 5,0★",
+    angebotsNr:"RA-Sungrow", datum:"14.05.2026",
+    gesamtpreis:24198, preisOhneWB:22510,
+    kWp:19.2, module:"AIKO A480-MCE54Db (480W)",
+    modulWirkungsgrad:24.0, modulTech:"N-Typ ABC, Glas-Glas",
+    modulGarantie:30, tempKoeff:-0.26,
+    wr:"Sungrow SH15T", wrKW:15, wrEff:98.0, wrGarantie:10,
+    wrFeatures:"3-MPPT, 3-phasig schieflastfähig, SG-Ready, IP66",
+    speicher:"Sungrow SBH150 15 kWh", speicherKwh:15.0,
+    speicherTech:"LiFePO4 Hochvolt", speicherGarantie:10, speicherZyklen:6000,
+    speicherMass:"675×740×350 mm", speicherExt:"bis 40 kWh",
+    wallbox:"Sungrow AC022E-01 22 kW", wallboxKW:22,
+    notstrom:true, ki:false, v2x:false, dyn:true,
+    app:"iSolarCloud", montage:"SOL-50 (SEN)",
+    jahresertrag:15530, autarkie:74, breakeven:7, rendite:12.52, eins20:48547,
+    zahlung:"70/30 oder 60/40 (1% Skonto) oder 100% (2% Skonto)",
+    webTest:{
+      module:{score:95,text:"AIKO ABC wie oben"},
+      wr:{score:88,text:"Sungrow SH15T – bewährt, 98% Wirkungsgrad, 3 MPPT, gute App. Gelegentliche Setup-Probleme bei Inbetriebnahme (photovoltaikforum.com)"},
+      speicher:{score:85,text:"Sungrow SBH150 – hoher Lade-/Entladestrom 50A, nur mit Sungrow-WR kombinierbar. Einige iHomeManager-Konfigurationsberichte im Forum"}
+    },
+    aiScore:82, aiD:{pl:88,tech:86,ki:55,sp:82,zk:72,su:88},
+    pro:["Bester Break-Even (7 Jahre)","Höchste simulierte Rendite (12,5%)","22 kW Wallbox","Höchster Jahresertrag (15.530 kWh)","Skonto bis 2%"],
+    contra:["Kein KI-EMS","Kein V2X","Geschlossenes Ökosystem","10 Jahre Garantie"],
+    empfehlung:"Wirtschaftlichkeits-Sieger · Aber kein KI/V2X. Passt nur wenn Rendite > Smart-Home-Features."
+  },
+  {
+    id:5, anbieter:"RA Solartechnik (Fronius)", status:"absagen", ort:"Seelze",
+    email:"info@ra-solartechnik.de", bewertungen:"57 × 5,0★",
+    angebotsNr:"RA-Fronius", datum:"14.05.2026",
+    gesamtpreis:24998, preisOhneWB:23228,
+    kWp:19.2, module:"AIKO A480-MCE54Db (480W)",
+    modulWirkungsgrad:24.0, modulTech:"N-Typ ABC, Glas-Glas",
+    modulGarantie:30, tempKoeff:-0.26,
+    wr:"Fronius Verto 15.0 Plus", wrKW:15, wrEff:98.56, wrGarantie:10,
+    wrFeatures:"Europ. Fertigung, DC-Kopplung, Backup Switch optional",
+    speicher:"Fronius Reserva 12,63 kWh", speicherKwh:12.63,
+    speicherTech:"LiFePO4 Hochvolt DC", speicherGarantie:10, speicherZyklen:6000,
+    speicherMass:"k.A.", speicherExt:"6,3–15,8 kWh",
+    wallbox:"Fronius Wattpilot Flex Pro 11 kW", wallboxKW:11,
+    notstrom:false, ki:false, v2x:false, dyn:true,
+    app:"Fronius SolarWeb", montage:"SOL-50 (SEN)",
+    jahresertrag:15530, autarkie:73, breakeven:8, rendite:11.90, eins20:47019,
+    zahlung:"70/30 oder 60/40 (1% Skonto) oder 100% (2% Skonto)",
+    webTest:{
+      module:{score:95,text:"AIKO ABC wie oben"},
+      wr:{score:90,text:"Fronius Verto Plus – max. 98,56% Wirkungsgrad, österr. Premium, DC-Kopplung. Backup nur mit extra Hardware (photovoltaik4all.de)"},
+      speicher:{score:78,text:"Fronius Reserva – geschlossenes Ökosystem, kleinster Speicher (12,63 kWh) zum höchsten kWh-Preis (395 €). Eigenverbrauch >70% realistisch (pv-24.at)"}
+    },
+    aiScore:65, aiD:{pl:60,tech:85,ki:45,sp:65,zk:60,su:88},
+    pro:["Höchster WR-Wirkungsgrad (98,56%)","Europäische Fertigung","Sehr guter Service"],
+    contra:["Kein Notstrom standard","Kleinster Speicher (12,63 kWh) – zu wenig!","Höchster €/kWh Speicher (395€)","Kein KI, kein V2X","Teuerstes Angebot"],
+    empfehlung:"Absage empfohlen · Kleinster Speicher zum höchsten Preis. Passt nicht zu WP + E-Auto."
+  },
+  {
+    id:6, anbieter:"PV Green", status:"offen", ort:"Sachsenhagen",
+    email:"sachsenhagen@pvgreen.de", bewertungen:"118 × 4,7★",
+    angebotsNr:"ausstehend", datum:"in 2 Wochen",
+    empfehlung:"Angebot folgt in ca. 2 Wochen."
+  },
+  {
+    id:7, anbieter:"Hanovolt", status:"offen", ort:"Hannover",
+    email:"info@hanovolt.de", bewertungen:"150 × 4,8★",
+    angebotsNr:"ausstehend", datum:"Gespräch 04.06.",
+    gesamtpreis:21000, kWp:10, speicherKwh:10,
+    empfehlung:"Gespräch am 04.06. – Angebot ca. 21.000 €. Details noch offen."
+  },
+  {
+    id:8, anbieter:"PTM Solar", status:"offen", ort:"Halle Westf.",
+    email:"info@ptm-solar.com", bewertungen:"59 × 5,0★",
+    angebotsNr:"Termin 01.06.", datum:"01.06.2026 16:00 Uhr",
+    empfehlung:"Sehr gute Bewertungen. Termin 01.06. abwarten."
+  },
+  {
+    id:9, anbieter:"Solumin", status:"absagen", ort:"Hemmingen",
+    email:"info@solumin.de", bewertungen:"19 × 5,0★",
+    angebotsNr:"Termin 04.06.", datum:"04.06.2026 09:00",
+    gesamtpreis:28000, kWp:20,
+    empfehlung:"Absage – nur 19 Bewertungen, höchster Preis."
+  },
+  // NEUE SIGENERGY-ANFRAGEN
+  {
+    id:10, anbieter:"Evergreen Energiesysteme", status:"sigenergy", ort:"Wallenhorst",
+    email:"info@evergreen-energiesysteme.de", bewertungen:"143 × 4,8★",
+    angebotsNr:"Anfrage", datum:"05/2026",
+    empfehlung:"Sigenergy-Anfrage versendet. Bekannt für Sigenergy-Expertise (eigene Testberichte). Angebot ausstehend."
+  },
+  {
+    id:11, anbieter:"Wir machen WATT", status:"sigenergy", ort:"Stadthagen",
+    email:"info@wir-machen-watt.de", bewertungen:"48 × 4,9★",
+    angebotsNr:"Anfrage", datum:"05/2026",
+    empfehlung:"Sigenergy-Anfrage versendet. Regionaler Anbieter. Angebot ausstehend."
+  },
+  {
+    id:12, anbieter:"Energiekonzepte4you", status:"sigenergy", ort:"Giesen",
+    email:"info@ek4you.de", bewertungen:"109 × 4,9★",
+    angebotsNr:"Anfrage", datum:"05/2026",
+    empfehlung:"Sigenergy-Anfrage versendet. 109 sehr gute Bewertungen. Angebot ausstehend."
+  },
+  {
+    id:13, anbieter:"Hauskonzepte Deutschland", status:"sigenergy", ort:"Garbsen",
+    email:"info@haus-konzepte.de", bewertungen:"47 × 4,7★",
+    angebotsNr:"Anfrage", datum:"05/2026",
+    empfehlung:"Sigenergy-Anfrage versendet. Angebot ausstehend."
+  },
+  {
+    id:14, anbieter:"Kreasolar", status:"sigenergy", ort:"Hüllhorst",
+    email:"info@kreasolar.net", bewertungen:"77 × 4,9★",
+    angebotsNr:"Anfrage", datum:"05/2026",
+    empfehlung:"Sigenergy-Anfrage versendet. Starke Bewertungen. Angebot ausstehend."
+  },
+  {
+    id:15, anbieter:"L&K Energiesysteme", status:"sigenergy", ort:"Melle",
+    email:"info@lk-energiesysteme.de", bewertungen:"124 × 4,9★",
+    angebotsNr:"Anfrage", datum:"05/2026",
+    empfehlung:"Sigenergy-Anfrage versendet. Viele Referenzen laut Excel. 124 Bewertungen. Angebot ausstehend."
+  },
+  {
+    id:16, anbieter:"JUMAX Elektrotechnik", status:"sigenergy", ort:"Bohmte",
+    email:"info@jumax-elektro.de", bewertungen:"122 × 4,9★",
+    angebotsNr:"Anfrage", datum:"05/2026",
+    empfehlung:"Sigenergy-Anfrage versendet. Sehr gute Bewertungen. Angebot ausstehend."
+  },
+  {
+    id:17, anbieter:"Photovoltaik Berg", status:"sigenergy", ort:"Quakenbrück",
+    email:"info@photovoltaik-berg.de", bewertungen:"44 × 4,9★",
+    angebotsNr:"Anfrage", datum:"05/2026",
+    empfehlung:"Sigenergy-Anfrage versendet. Angebot ausstehend."
+  },
+];
+
+// ===================================================
+// STATE
+// ===================================================
+const S = { filter:"alle", sort:"score", req:{ki:false,v2x:false,dyn:false}, minSp:0, tab:"karten" };
+
+const TOP_ID = (() => {
+  const w = OFFERS.filter(o=>o.aiScore!=null&&o.status!=="absagen"&&o.status!=="sigenergy");
+  return w.length ? w.reduce((a,b)=>a.aiScore>=b.aiScore?a:b).id : null;
+})();
+
+// ===================================================
+// HELPERS
+// ===================================================
+function fmt(n){ return n==null?"–":Number(n).toLocaleString("de-DE"); }
+
+function pill(status){
+  const m={favorit:["amber","★ Favorit"],offen:["blue","○ Offen"],absagen:["red","✗ Absage"],sigenergy:["purple","☆ Sigenergy"]};
+  const [c,l]=m[status]||m.offen;
+  return `<span class="pill ${c}">${l}</span>`;
+}
+
+function ring(val,sz){
+  sz=sz||52;
+  if(val==null) return `<div style="width:${sz}px;height:${sz}px;border:2px dashed var(--line);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);flex-shrink:0;">n/a</div>`;
+  const col=val>=88?"var(--accent)":val>=75?"var(--accent2)":val>=60?"#a16207":"var(--red)";
+  const r=20,c=2*Math.PI*r,off=c-(val/100)*c;
+  return `<div class="ring" style="width:${sz}px;height:${sz}px;">
+    <svg width="${sz}" height="${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="3.5"/>
+    <circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col}" stroke-width="3.5" stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round"/></svg>
+    <div class="ring-text"><span class="ring-val" style="color:${col}">${val}</span><span class="ring-lbl">SCORE</span></div></div>`;
+}
+
+function boolHtml(v){
+  if(v==null) return '<span class="bool-u">–</span>';
+  return v?'<span class="bool-y">✓ Ja</span>':'<span class="bool-n">✗ Nein</span>';
+}
+
+function kv(k,v,hi){ return `<div class="kv"><span class="kk">${k}</span><span class="kv-v${hi?" h":""}">${v??'–'}</span></div>`; }
+
+// ===================================================
+// FILTER
+// ===================================================
+function filtered(){
+  let arr = S.filter==="alle" ? OFFERS.slice() : OFFERS.filter(o=>o.status===S.filter);
+  if(S.req.ki)  arr=arr.filter(o=>o.ki===true||o.aiScore==null);
+  if(S.req.v2x) arr=arr.filter(o=>o.v2x===true||o.aiScore==null);
+  if(S.req.dyn) arr=arr.filter(o=>o.dyn===true||o.aiScore==null);
+  if(S.minSp>0) arr=arr.filter(o=>(o.speicherKwh??0)>=S.minSp||o.aiScore==null);
+  return arr.sort((a,b)=>{
+    if(S.sort==="score")   return (b.aiScore??-1)-(a.aiScore??-1);
+    if(S.sort==="preis")   return (a.gesamtpreis??999999)-(b.gesamtpreis??999999);
+    if(S.sort==="kwp")     return (b.kWp??0)-(a.kWp??0);
+    if(S.sort==="speicher")return (b.speicherKwh??0)-(a.speicherKwh??0);
+    if(S.sort==="autarkie")return (b.autarkie??0)-(a.autarkie??0);
+    return 0;
+  });
+}
+
+// ===================================================
+// CARD
+// ===================================================
+function cardHtml(o){
+  const isTop=o.id===TOP_ID, isSig=o.status==="sigenergy";
+  let priceBlock=`<div class="pending">⏳ Angebot ausstehend</div>`;
+  if(o.gesamtpreis){
+    const kwpP=o.preisOhneWB&&o.kWp?fmt(Math.round(o.preisOhneWB/o.kWp)):"–";
+    priceBlock=`<div class="price-block">
+      <div><div class="pl">Gesamtpreis</div><div class="pv">${fmt(o.gesamtpreis)}<span style="font-size:13px;margin-left:2px">€</span></div><div class="pn">brutto inkl. Wallbox</div></div>
+      <div><div class="pl">€/kWp</div><div class="pv teal">${kwpP}</div><div class="pn">ohne Wallbox</div></div>
+    </div>`;
+  }
+  const mini=o.kWp?`<div class="mini-specs">
+    <div class="ms"><div class="ms-v">${o.kWp} kWp</div><div class="ms-l">Anlage</div></div>
+    <div class="ms"><div class="ms-v">${o.speicherKwh?o.speicherKwh+" kWh":"–"}</div><div class="ms-l">Speicher</div></div>
+    <div class="ms"><div class="ms-v">${o.autarkie?o.autarkie+"%":"–"}</div><div class="ms-l">Autarkie</div></div>
+  </div>`:"";
+  const feats=o.gesamtpreis?`<div class="feats">
+    ${[["ki","KI-EMS"],["v2x","V2X"],["notstrom","Notstrom"],["dyn","Dyn.Tarif"]].map(([k,l])=>{
+      const v=o[k]; const cls=v===true?"yes":v===false?"no":"unk"; const ic=v===true?"✓":v===false?"✗":"?";
+      return `<span class="feat ${cls}">${ic} ${l}</span>`;
+    }).join("")}
+  </div>`:"";
+  const rec=o.empfehlung?`<div class="card-rec">${o.empfehlung.length>120?o.empfehlung.slice(0,120)+"…":o.empfehlung}</div>`:"";
+
+  return `<article class="card${isTop?" top":""}${isSig?" sigenergy-anfrage":""}" data-id="${o.id}">
+    ${isTop?'<div class="top-badge">EMPFEHLUNG</div>':""}
+    ${isSig?'<div class="sig-badge">SIGENERGY ☆</div>':""}
+    <div class="card-head">
+      <div style="flex:1;min-width:0"><div>${pill(o.status)}</div>
+        <h3>${o.anbieter}</h3>
+        <div class="card-meta">${o.ort} · ${o.bewertungen}</div>
+      </div>
+      ${ring(o.aiScore)}
+    </div>
+    ${priceBlock}${mini}${feats}${rec}
+    <div class="card-cta">Details ansehen →</div>
+  </article>`;
+}
+
+// ===================================================
+// MODAL
+// ===================================================
+function modalHtml(o){
+  const isTop=o.aiScore&&o.aiScore>=88;
+  if(!o.gesamtpreis||!o.wr){
+    return `<div class="modal${isTop?" top":""}">
+      <div class="mhead"><div><div>${pill(o.status)}</div><h2>${o.anbieter}</h2>
+        <div class="card-meta">${o.ort} · ${o.bewertungen||""} · ${o.angebotsNr}</div></div>
+        <button class="mclose" id="mclose">×</button></div>
+      <div class="mbody"><div style="text-align:center;padding:40px;color:var(--muted)"><div style="font-size:36px;margin-bottom:10px">⏳</div>
+        <div style="font-size:13px">${o.empfehlung||"Angebot ausstehend"}</div></div></div></div>`;
+  }
+  const kwpP=o.preisOhneWB&&o.kWp?fmt(Math.round(o.preisOhneWB/o.kWp))+"€":"–";
+  const kwh=o.speicherKwh&&o.preisOhneWB?Math.round(o.preisOhneWB*0.38/o.speicherKwh):"–";
+  const wt=o.webTest;
+  const bars=o.aiD?[["pl","Preis/Leistung","var(--green)"],["tech","Technik","var(--blue)"],["ki","KI & Smart","var(--purple)"],["sp","Speicher","var(--accent)"],["zk","Zukunft","var(--accent2)"],["su","Support","#0891b2"]].map(([k,l,c])=>`
+    <div class="sbar"><div class="sh"><span class="sl">${l}</span><span class="sv" style="color:${c}">${o.aiD[k]}</span></div>
+    <div class="st"><div class="sf" style="width:${o.aiD[k]}%;background:${c}"></div></div></div>`).join(""):"";
+
+  return `<div class="modal${isTop?" top":""}">
+    <div class="mhead">
+      <div><div style="display:flex;gap:5px">${pill(o.status)}${isTop?'<span class="pill amber">★ Empfehlung</span>':""}</div>
+        <h2>${o.anbieter}</h2>
+        <div class="card-meta">${o.ort} · ${o.bewertungen} · ${o.angebotsNr} · ${o.datum}</div>
+      </div>
+      <button class="mclose" id="mclose">×</button>
+    </div>
+    <div class="mbody">
+      <div class="hero-stats">
+        <div><div class="hs-v acc">${fmt(o.gesamtpreis)} €</div><div class="hs-l">Gesamtpreis brutto</div></div>
+        <div><div class="hs-v">${kwpP}</div><div class="hs-l">€/kWp (ohne WB)</div></div>
+        <div><div class="hs-v">${kwh!="–"?kwh+" €":"–"}</div><div class="hs-l">€/kWh Speicher</div></div>
+      </div>
+
+      ${wt?`<section style="margin-bottom:22px"><h3 class="sec-title">↟ Web-Recherche · Produkt-Bewertungen</h3>
+        ${["module","wr","speicher"].map(k=>wt[k]?`<div class="web-card">
+          <div class="wh"><span class="wl">${k==="module"?"MODULE":k==="wr"?"WECHSELRICHTER":"SPEICHER"}</span>
+          <span class="ws">${wt[k].score}/100</span></div>
+          <div class="wt">${wt[k].text}</div></div>`:"").join("")}</section>`:""}
+
+      ${bars?`<section style="margin-bottom:22px"><h3 class="sec-title">↟ Bewertungs-Matrix</h3>
+        <div class="sbars">${bars}</div></section>`:""}
+
+      <section style="margin-bottom:20px"><h3 class="sec-title">☼ Module</h3>
+        ${kv("Modell",o.module)}${kv("Wirkungsgrad",o.modulWirkungsgrad+"%",true)}
+        ${kv("Technologie",o.modulTech)}${kv("Temp.koeffizient",o.tempKoeff+"%/°C")}
+        ${kv("Modulgarantie",o.modulGarantie+" Jahre",true)}</section>
+
+      <section style="margin-bottom:20px"><h3 class="sec-title">⚡ Wechselrichter</h3>
+        ${kv("Modell",o.wr)}${kv("Leistung",o.wrKW+" kW")}
+        ${kv("Wirkungsgrad",o.wrEff+"%",true)}${kv("Garantie",o.wrGarantie+" Jahre",o.wrGarantie>=15)}
+        ${kv("Features",o.wrFeatures)}</section>
+
+      <section style="margin-bottom:20px"><h3 class="sec-title">▣ Speicher · Zyklen · Garantie</h3>
+        ${kv("Modell",o.speicher)}${kv("Kapazität nutzbar",o.speicherKwh+" kWh",true)}
+        ${kv("Technologie",o.speicherTech)}
+        ${kv("Ladezyklen",o.speicherZyklen?fmt(o.speicherZyklen)+" Vollzyklen":null,o.speicherZyklen>=10000)}
+        ${kv("Garantie",o.speicherGarantie+" Jahre",o.speicherGarantie>=15)}
+        ${kv("Erweiterbar",o.speicherExt)}${kv("Abmessungen",o.speicherMass)}</section>
+
+      <section style="margin-bottom:20px"><h3 class="sec-title">⚙ Wallbox & Smart Features</h3>
+        ${kv("Wallbox",o.wallbox)}${kv("App / Monitoring",o.app)}
+        ${kv("KI-Energiemanagement",boolHtml(o.ki))}${kv("V2X bidir. Laden",boolHtml(o.v2x))}
+        ${kv("Notstrom",boolHtml(o.notstrom))}${kv("Dynamische Tarife",boolHtml(o.dyn))}</section>
+
+      <section style="margin-bottom:20px"><h3 class="sec-title">€ Wirtschaftlichkeit</h3>
+        ${kv("Jahresertrag sim.",o.jahresertrag?fmt(o.jahresertrag)+" kWh":null)}
+        ${kv("Autarkie-Grad",o.autarkie?o.autarkie+"%":null)}
+        ${kv("Break-Even",o.breakeven?o.breakeven+" Jahre":null,o.breakeven<=7)}
+        ${kv("Rendite p.a.",o.rendite?o.rendite+"%":null)}
+        ${kv("Einsparung 20 Jahre",o.eins20?fmt(o.eins20)+" €":null)}
+        ${kv("Zahlungsmodalität",o.zahlung)}</section>
+
+      ${o.pro?`<section class="procon"><div><h4 class="pt">+ Pro</h4><ul>${o.pro.map(p=>`<li>${p}</li>`).join("")}</ul></div>
+        <div><h4 class="ct">− Contra</h4><ul>${o.contra.map(p=>`<li>${p}</li>`).join("")}</ul></div></section>`:""}
+
+      <div class="rec-block${isTop?" top":""}">
+        <div class="rec-lbl">⚐ Empfehlung</div>
+        <div class="rec-t">${o.empfehlung}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ===================================================
+// RENDER FUNCTIONS
+// ===================================================
+function renderCards(){
+  const el=document.getElementById("cards");
+  const arr=filtered();
+  el.innerHTML=arr.length?arr.map(cardHtml).join(""):`<div style="grid-column:1/-1;text-align:center;padding:50px;color:var(--muted)">Keine Angebote passen zu den Filtern.</div>`;
+  el.querySelectorAll(".card").forEach(c=>c.addEventListener("click",()=>openModal(+c.dataset.id)));
+}
+
+function renderTable(){
+  const arr=OFFERS.filter(o=>o.gesamtpreis&&o.aiScore).sort((a,b)=>(b.aiScore||0)-(a.aiScore||0));
+  document.getElementById("tbody").innerHTML=arr.map(o=>{
+    const sc=o.aiScore>=88?"var(--accent)":o.aiScore>=75?"var(--accent2)":"#a16207";
+    return `<tr class="${o.id===TOP_ID?"top-row":""}" data-id="${o.id}">
+      <td style="font-weight:700">${o.anbieter}${o.id===TOP_ID?' <span style="color:var(--accent)">★</span>':""}</td>
+      <td>${pill(o.status)}</td>
+      <td style="font-weight:700">${fmt(o.gesamtpreis)} €</td>
+      <td>${o.kWp}</td>
+      <td>${o.speicherKwh??'–'} kWh</td>
+      <td style="color:${o.wrGarantie>=15?"var(--green)":"var(--ink)"};font-weight:${o.wrGarantie>=15?700:500}">${o.wrGarantie} J.</td>
+      <td style="color:${o.speicherGarantie>=15?"var(--green)":"var(--ink)"};font-weight:${o.speicherGarantie>=15?700:500}">${o.speicherGarantie} J.</td>
+      <td style="color:${o.speicherZyklen>=10000?"var(--green)":"var(--ink)"}">${fmt(o.speicherZyklen)}</td>
+      <td>${boolHtml(o.ki)}</td><td>${boolHtml(o.v2x)}</td>
+      <td style="color:${o.breakeven<=7?"var(--green)":"var(--ink)"};font-weight:${o.breakeven<=7?700:500}">${o.breakeven?o.breakeven+" J.":"–"}</td>
+      <td><span class="sp" style="background:${sc}">${o.aiScore}</span></td>
+    </tr>`;
+  }).join("");
+  document.querySelectorAll("#tbody tr").forEach(r=>r.addEventListener("click",()=>openModal(+r.dataset.id)));
+}
+
+function renderSigenergy(){
+  const arr=OFFERS.filter(o=>o.status==="sigenergy");
+  document.getElementById("sig-grid").innerHTML=arr.map(o=>`
+    <div class="sig-card">
+      <div class="sig-name">${o.anbieter}</div>
+      <div class="sig-info">📍 ${o.ort} · ${o.bewertungen}</div>
+      <div class="sig-info">✉️ ${o.email}</div>
+      <div class="sig-info" style="margin-top:4px;font-style:italic">${o.empfehlung}</div>
+      <div><span class="sig-tag">SIGENERGY-ANFRAGE VERSENDET</span></div>
+    </div>`).join("");
+}
+
+function renderRanking(){
+  const arr=OFFERS.filter(o=>o.aiScore&&o.status!=="absagen"&&o.status!=="sigenergy").sort((a,b)=>b.aiScore-a.aiScore).slice(0,3);
+  const cols=["var(--accent)","var(--accent2)","var(--muted)"];
+  document.getElementById("ranking").innerHTML=arr.map((o,i)=>`
+    <div class="rank-item" data-id="${o.id}" style="border-left:4px solid ${cols[i]}">
+      <div class="rank-num" style="color:${cols[i]}">${i+1}.</div>
+      <div>
+        <div class="rank-title">${o.anbieter} <span class="rank-meta">· ${fmt(o.gesamtpreis)} € · ${o.kWp} kWp · ${o.speicherKwh} kWh</span></div>
+        <div class="rank-text">${o.empfehlung}</div>
+      </div>
+      ${ring(o.aiScore,60)}
+    </div>`).join("");
+  document.querySelectorAll(".rank-item").forEach(r=>r.addEventListener("click",()=>openModal(+r.dataset.id)));
+}
+
+function renderHeaderStats(){
+  const wp=OFFERS.filter(o=>o.gesamtpreis);
+  const avg=Math.round(wp.reduce((s,o)=>s+o.gesamtpreis,0)/wp.length);
+  document.getElementById("hstats").innerHTML=`
+    <div><div class="hstat-v">${OFFERS.length}</div><div class="hstat-l">Anbieter</div></div>
+    <div><div class="hstat-v" style="color:var(--accent)">${OFFERS.filter(o=>o.status==="favorit").length}</div><div class="hstat-l">Favoriten</div></div>
+    <div><div class="hstat-v" style="color:var(--purple)">${OFFERS.filter(o=>o.status==="sigenergy").length}</div><div class="hstat-l">Sig.-Anfragen</div></div>
+    <div><div class="hstat-v">${(avg/1000).toFixed(1)}k €</div><div class="hstat-l">Ø Preis</div></div>`;
+}
+
+// ===================================================
+// MODAL CONTROL
+// ===================================================
+function openModal(id){
+  const o=OFFERS.find(x=>x.id===id);
+  if(!o) return;
+  document.getElementById("modal-inner").outerHTML=`<div id="modal-inner">${modalHtml(o)}</div>`;
+  document.getElementById("overlay").classList.add("open");
+  document.body.style.overflow="hidden";
+  document.getElementById("mclose").addEventListener("click",closeModal);
+}
+function closeModal(){
+  document.getElementById("overlay").classList.remove("open");
+  document.body.style.overflow="";
+}
+
+// ===================================================
+// TAB SWITCHING
+// ===================================================
+function switchTab(tab){
+  S.tab=tab;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===tab));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===`panel-${tab}`));
+}
+
+// ===================================================
+// EVENTS
+// ===================================================
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>switchTab(t.dataset.tab)));
+document.getElementById("status-filter").addEventListener("click",e=>{
+  if(e.target.matches(".fbtn")){
+    S.filter=e.target.dataset.f;
+    document.querySelectorAll(".fbtn").forEach(b=>b.classList.toggle("active",b.dataset.f===S.filter));
+    renderCards();
+  }
+});
+document.getElementById("sort").addEventListener("change",e=>{S.sort=e.target.value;renderCards();});
+document.getElementById("minspeicher").addEventListener("change",e=>{S.minSp=+e.target.value;renderCards();});
+document.querySelectorAll(".reqbtn").forEach(b=>b.addEventListener("click",()=>{
+  const k=b.dataset.r; S.req[k]=!S.req[k];
+  b.classList.toggle("active",S.req[k]); renderCards();
+}));
+document.getElementById("overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeModal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
+
+// ===================================================
+// INIT
+// ===================================================
+renderHeaderStats();
+renderCards();
+renderTable();
+renderSigenergy();
+renderRanking();
+</script>
+</body>
+</html>
